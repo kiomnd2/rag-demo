@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>RAG Demo · 사내 문서 Q&A</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <span class="logo-dot"></span>
+        <h1>RAG Demo</h1>
+        <span class="brand-sub">Spring AI · PGVector · OpenAI</span>
+    </div>
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-num" id="totalDocs" th:text="${totalDocs}">0</div>
+            <div class="stat-lbl">indexed docs</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num" id="totalChunks" th:text="${totalChunks}">0</div>
+            <div class="stat-lbl">chunks</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num">
+                <span class="dot dot-green"></span>
+            </div>
+            <div class="stat-lbl">connected</div>
+        </div>
+    </div>
+</header>
+
+<main class="layout">
+
+    <!-- ============ LEFT: 문서 모니터링 ============ -->
+    <aside class="sidebar">
+        <div class="sidebar-section">
+            <div class="section-head">
+                <h2>📚 인덱싱된 문서</h2>
+                <button class="btn-ghost" onclick="refreshDocs()" title="새로고침">↻</button>
+            </div>
+
+            <ul class="doc-list" id="docList">
+                <li th:each="doc : ${documents}" class="doc-item">
+                    <div class="doc-meta">
+                        <div class="doc-name" th:text="${doc.source}">filename.pdf</div>
+                        <div class="doc-sub">
+                            <span th:text="${doc.chunks}">0</span> chunks
+                        </div>
+                    </div>
+                    <button class="btn-icon" th:attr="data-source=${doc.source}"
+                            onclick="deleteDoc(this.dataset.source)" title="삭제">
+                        ✕
+                    </button>
+                </li>
+                <li th:if="${#lists.isEmpty(documents)}" class="doc-empty">
+                    아직 인덱싱된 문서가 없습니다.
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-section">
+            <h2>📤 문서 업로드</h2>
+            <form id="uploadForm" class="upload-form">
+                <label for="file" class="dropzone" id="dropzone">
+                    <div class="dropzone-icon">⬆</div>
+                    <div class="dropzone-text">
+                        <strong>파일 선택</strong> 또는 끌어다 놓기
+                    </div>
+                    <div class="dropzone-sub">PDF / DOCX / TXT / HWP</div>
+                    <input type="file" id="file" name="file" hidden
+                           accept=".pdf,.docx,.doc,.hwp,.txt,.md,.html"/>
+                </label>
+                <button type="submit" class="btn-primary" id="uploadBtn" disabled>
+                    인덱싱 시작
+                </button>
+                <div class="upload-status" id="uploadStatus"></div>
+            </form>
+        </div>
+    </aside>
+
+    <!-- ============ RIGHT: 채팅 + 하단 trace 패널 ============ -->
+    <section class="chat-area">
+    <section class="chat">
+        <div class="chat-head">
+            <div>
+                <h2>💬 사내 문서에 질문하기</h2>
+                <div class="chat-sub">RAG가 인덱싱된 문서에서 근거를 찾아 답합니다.</div>
+            </div>
+            <button class="btn-ghost" onclick="clearHistory()">대화 초기화</button>
+        </div>
+
+        <div class="messages" id="messages">
+            <!-- Welcome message -->
+            <div class="msg msg-assistant welcome">
+                <div class="avatar">🤖</div>
+                <div class="bubble">
+                    <p><strong>안녕하세요!</strong> 인덱싱된 사내 문서에 대해 자유롭게 질문해 보세요.</p>
+                    <p class="hint">예) "휴가는 며칠 전에 신청해야 하나요?", "경조사 휴가 일수는?"</p>
+                </div>
+            </div>
+        </div>
+
+        <form id="askForm" class="ask-form">
+            <textarea id="question" name="question" rows="1" autocomplete="off"
+                      placeholder="질문을 입력하세요... (Enter 전송 / Shift+Enter 줄바꿈)"
+                      required maxlength="2000"></textarea>
+            <button type="submit" class="btn-primary" id="askBtn">전송 ⏎</button>
+        </form>
+    </section>
+
+    <!-- ============ Bottom: Trace Monitor ============ -->
+    <section class="trace-panel" id="tracePanel">
+        <header class="trace-head" onclick="toggleTracePanel()">
+            <div class="trace-head-left">
+                <span class="trace-toggle" id="traceToggle">▾</span>
+                <h2>🔬 질의 모니터링</h2>
+                <span class="trace-count" id="traceCount">0</span>
+            </div>
+            <div class="trace-head-right">
+                <button class="btn-ghost" onclick="event.stopPropagation(); refreshTraces()" title="새로고침">↻</button>
+                <button class="btn-ghost" onclick="event.stopPropagation(); clearTraces()">전체 삭제</button>
+            </div>
+        </header>
+
+        <div class="trace-body" id="traceBody">
+            <div class="trace-list-pane">
+                <div class="trace-list-head">최근 질의 (50건)</div>
+                <ul class="trace-list" id="traceList">
+                    <li class="trace-empty">아직 질의 기록이 없습니다.<br/>위에서 질문을 던져 보세요.</li>
+                </ul>
+            </div>
+            <div class="trace-detail-pane" id="traceDetail">
+                <div class="trace-detail-empty">
+                    좌측에서 질의를 선택하면 단계별 trace가 여기 표시됩니다.
+                </div>
+            </div>
+        </div>
+    </section>
+    </section>
+</main>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

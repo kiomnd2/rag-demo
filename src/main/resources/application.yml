@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: rag-demo
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ragdb
+    username: rag
+    password: rag
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+  ai:
+    # ----------------------------------------------------------------
+    # Gemini(무료 티어)를 OpenAI-compatible 엔드포인트로 사용한다.
+    #   docs: https://ai.google.dev/gemini-api/docs/openai
+    # 환경변수 GEMINI_API_KEY 에 Google AI Studio 키를 넣어둘 것.
+    # ----------------------------------------------------------------
+    openai:
+      api-key: AIzaSyByTFD4aYlKEu6P1u13RG6wOJafK2AbgiQ
+      base-url: https://generativelanguage.googleapis.com/v1beta/openai
+      chat:
+        options:
+          # 무료 티어 권장: gemini-2.0-flash (속도/비용), 더 큰 컨텍스트는 gemini-2.5-flash
+          model: gemini-2.5-flash
+          temperature: 0.2
+      embedding:
+        options:
+          # Gemini 무료 임베딩 모델, 768차원
+          model: gemini-embedding-001
+
+    vectorstore:
+      pgvector:
+        index-type: NONE
+        distance-type: COSINE_DISTANCE
+        # gemini-embedding-001 = 3072 dim.
+        dimensions: 3072
+        initialize-schema: true
+        schema-name: public
+        table-name: vector_store
+
+server:
+  port: 8080
+
+logging:
+  level:
+    org.springframework.ai: INFO
+    com.example.rag: DEBUG
